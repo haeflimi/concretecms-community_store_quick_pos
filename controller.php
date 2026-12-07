@@ -43,7 +43,7 @@ class Controller extends Package
     protected $pkgHandle = 'community_store_quick_pos';
     protected $appVersionRequired = '9.0.0';
     protected $phpVersionRequired = '8.0';
-    protected $pkgVersion = '0.5.0';
+    protected $pkgVersion = '0.5.1';
     protected $pkgAutoloaderRegistries = [
         'src' => 'CommunityStoreQuickPos',
         // Community Store loads payment methods from Concrete\Package\<Package>\Src\CommunityStore\Payment\Methods\…

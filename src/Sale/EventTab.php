@@ -82,7 +82,8 @@ class EventTab
         $result['participant'] = $participant;
         $result['seat'] = $participant->getVisibleSeatID();
         if ($event->isCheckinEnabled() && !$participant->isPresent()) {
-            $result['state'] = self::NOT_CHECKED_IN;
+            // the check-out is final: the tab is closed, there is no second check-in
+            $result['state'] = $participant->isCheckedOut() ? self::CLOSED : self::NOT_CHECKED_IN;
 
             return $result;
         }

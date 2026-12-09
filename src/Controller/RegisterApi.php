@@ -210,6 +210,62 @@ class RegisterApi extends Controller
         return new JsonResponse(['ok' => true, 'changed' => $changed] + $desk->overview($event, (int) $this->request->request->get('slotID', 0)));
     }
 
+    /**
+     * Catering view: the crew adds an order for a member (by user ID or badge), also after the deadline.
+     */
+    public function catering_add(): JsonResponse
+    {
+        [$block, $error] = $this->context();
+        if ($error) {
+            return $error;
+        }
+        $event = PosBlock::event((int) $block->getController()->eventID);
+        if (!CateringDesk::offers($event)) {
+            return $this->fail(t('This event has no catering.'), 404, 'catering');
+        }
+        $post = $this->request->request;
+        $user = $this->app->make(UserInfoRepository::class)->getByID((int) $post->get('uID'));
+        if (!$user instanceof UserInfo || !$user->isActive()) {
+            return $this->fail(t('Unknown customer.'), 404, 'unknown');
+        }
+        $desk = $this->app->make(CateringDesk::class);
+        $slotID = (int) $post->get('slotID', 0);
+        try {
+            $result = $desk->addOrder($event, $slotID, $user, (int) $post->get('pID', 0), (int) $post->get('qty', 1), (string) $post->get('nonce', ''), Settings::currentUserID());
+        } catch (UserMessageException $e) {
+            return $this->fail($e->getMessage(), 409, 'catering');
+        }
+        $message = $result['paid']
+            ? t('Order #%1$s for %2$s: paid from the store credit.', $result['orderID'], $user->getUserName())
+            : t('Order #%1$s for %2$s: open bill, paid at the event.', $result['orderID'], $user->getUserName());
+
+        return new JsonResponse(['ok' => true, 'message' => $message] + $desk->overview($event, $slotID));
+    }
+
+    /**
+     * Catering view: the crew cancels an order (any status); a store credit payment is refunded.
+     */
+    public function catering_cancel(): JsonResponse
+    {
+        [$block, $error] = $this->context();
+        if ($error) {
+            return $error;
+        }
+        $event = PosBlock::event((int) $block->getController()->eventID);
+        if (!CateringDesk::offers($event)) {
+            return $this->fail(t('This event has no catering.'), 404, 'catering');
+        }
+        $desk = $this->app->make(CateringDesk::class);
+        $oID = (int) $this->request->request->get('oID', 0);
+        try {
+            $desk->cancelOrder($event, $oID, Settings::currentUserID());
+        } catch (UserMessageException $e) {
+            return $this->fail($e->getMessage(), 409, 'catering');
+        }
+
+        return new JsonResponse(['ok' => true, 'message' => t('Order #%s was cancelled.', $oID)] + $desk->overview($event, (int) $this->request->request->get('slotID', 0)));
+    }
+
     protected function customerData(Block $block, UserInfo $user): array
     {
         $event = PosBlock::event((int) $block->getController()->eventID);

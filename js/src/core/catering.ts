@@ -1,5 +1,6 @@
-import type { CateringOrder, CateringOverview, RegisterConfig } from './types'
-import { ApiError, post } from './util'
+import { listenForBadges } from './badgeReader'
+import type { CateringOrder, CateringOverview, Person, RegisterConfig } from './types'
+import { ApiError, post, uuid } from './util'
 
 export interface CateringState extends CateringOverview {
   loaded: boolean
@@ -9,6 +10,16 @@ export interface CateringState extends CateringOverview {
   message: { type: 'success' | 'danger' | 'info'; text: string } | null
   /** how the delivery list is laid out: one row per order, or the orders under each dish */
   groupBy: CateringGroupBy
+  /** the crew adds an order by hand: the form, null = closed */
+  add: CateringAddForm | null
+}
+
+export interface CateringAddForm {
+  query: string
+  results: (Person & { email: string })[]
+  person: Person | null
+  pID: number
+  qty: number
 }
 
 export type CateringGroupBy = 'order' | 'dish'
@@ -36,13 +47,14 @@ const storedGroupBy = (): CateringGroupBy => {
  */
 export function createCateringDesk(config: RegisterConfig, makeReactive: <T extends object>(o: T) => T = (o) => o) {
   const L = config.labels
-  const state = makeReactive<CateringState>({ loaded: false, busy: false, selected: [], message: null, groupBy: storedGroupBy(), slots: [], slotID: 0, orders: [], totals: [], flow: [] })
+  const state = makeReactive<CateringState>({ loaded: false, busy: false, selected: [], message: null, groupBy: storedGroupBy(), add: null, products: [], slots: [], slotID: 0, orders: [], totals: [], flow: [] })
 
   const call = (action: string, data: Record<string, string | number> = {}) =>
     post<CateringOverview & { changed?: number }>(`${config.api}/${action}`, { bID: config.bID, ccm_token: config.token, ...data }, L.networkError)
 
   const apply = (data: CateringOverview) => {
-    Object.assign(state, { slots: data.slots, slotID: data.slotID, orders: data.orders, totals: data.totals, flow: data.flow, loaded: true })
+    Object.assign(state, { slots: data.slots, slotID: data.slotID, orders: data.orders, totals: data.totals, flow: data.flow, products: data.products ?? [], loaded: true })
+    if (state.add && !state.products.some((p) => p.id === state.add?.pID)) state.add.pID = state.products[0]?.id ?? 0
     state.selected = state.selected.filter((id) => data.orders.some((o) => o.oID === id))
   }
 
@@ -122,7 +134,80 @@ export function createCateringDesk(config: RegisterConfig, makeReactive: <T exte
     return [...dishes.values()].sort((a, b) => a.name.localeCompare(b.name))
   }
 
-  return { state, load, setStatus, toggle, toggleAll, statusName, nextForSelection, setGroupBy, groups }
+  // ---------- orders by hand ----------
+
+  let addNonce = uuid()
+  let searchTimer: number | undefined
+
+  const openAdd = () => {
+    addNonce = uuid()
+    state.add = { query: '', results: [], person: null, pID: state.products[0]?.id ?? 0, qty: 1 }
+  }
+  const closeAdd = () => {
+    state.add = null
+  }
+  /** name search for the person, like the sale view */
+  const searchPerson = (query: string) => {
+    const form = state.add
+    if (!form) return
+    form.query = query
+    window.clearTimeout(searchTimer)
+    if (query.trim().length < 2) {
+      form.results = []
+      return
+    }
+    searchTimer = window.setTimeout(() => {
+      post<{ results: (Person & { email: string })[] }>(`${config.api}/search`, { bID: config.bID, ccm_token: config.token, q: query.trim() }, L.networkError)
+        .then((data) => {
+          if (state.add === form && form.query === query) form.results = data.results
+        })
+        .catch(() => undefined)
+    }, 250)
+  }
+  const pickPerson = (person: Person | null) => {
+    if (!state.add) return
+    Object.assign(state.add, { person, query: '', results: [] })
+  }
+  /** a badge scanned while the form is open chooses the person */
+  const scanned = (tag: string) =>
+    run(async () => {
+      if (!state.add) return
+      const data = await post<{ customer: Person }>(`${config.api}/customer`, { bID: config.bID, ccm_token: config.token, tag }, L.networkError)
+      pickPerson({ uID: data.customer.uID, name: data.customer.name, avatar: data.customer.avatar })
+    })
+  /** the most of the chosen dish one order takes */
+  const addMax = (): number => state.products.find((p) => p.id === state.add?.pID)?.max || 99
+  const setAddQty = (qty: number) => {
+    if (state.add) state.add.qty = Math.max(1, Math.min(addMax(), Math.round(qty) || 1))
+  }
+  const addOrder = () =>
+    run(async () => {
+      const form = state.add
+      if (!form || !form.person || !form.pID) return
+      const data = await post<CateringOverview & { message: string }>(
+        `${config.api}/catering_add`,
+        { bID: config.bID, ccm_token: config.token, slotID: state.slotID, uID: form.person.uID, pID: form.pID, qty: form.qty, nonce: addNonce },
+        L.networkError,
+      )
+      apply(data)
+      state.message = { type: 'success', text: data.message }
+      // ready for the next person, the dish stays
+      addNonce = uuid()
+      Object.assign(form, { person: null, query: '', results: [], qty: 1 })
+    })
+  const cancelOrder = (oID: number) =>
+    run(async () => {
+      const data = await post<CateringOverview & { message: string }>(`${config.api}/catering_cancel`, { bID: config.bID, ccm_token: config.token, slotID: state.slotID, oID }, L.networkError)
+      apply(data)
+      state.message = { type: 'success', text: data.message }
+    })
+  /** listens to the badge reader while the view is shown; returns the stop function */
+  const start = (): (() => void) => listenForBadges((tag) => void scanned(tag), { inFields: false })
+
+  return {
+    state, load, setStatus, toggle, toggleAll, statusName, nextForSelection, setGroupBy, groups,
+    openAdd, closeAdd, searchPerson, pickPerson, addMax, setAddQty, addOrder, cancelOrder, start,
+  }
 }
 
 export type CateringDesk = ReturnType<typeof createCateringDesk>

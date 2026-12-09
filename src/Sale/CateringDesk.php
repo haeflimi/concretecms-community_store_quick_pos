@@ -26,7 +26,7 @@ class CateringDesk
     /**
      * The slots with their order counts per status, and the orders of one slot (default: the next delivery).
      *
-     * @return array{slots: array, slotID: int, orders: array, totals: array, flow: array}
+     * @return array{slots: array, slotID: int, orders: array, totals: array, flow: array, products: array}
      */
     public function overview(Event $event, int $slotID = 0): array
     {
@@ -35,6 +35,7 @@ class CateringDesk
         $date = app('date');
         $all = $catering->getOrders($event);
         $slots = [];
+        $bySlot = [];
         $next = 0;
         $now = new \DateTime();
         foreach ($catering->getSlots($event) as $slot) {
@@ -47,6 +48,7 @@ class CateringDesk
             if ($next === 0 && $slot->getListedUntil() >= $now) {
                 $next = $slot->getID();
             }
+            $bySlot[$slot->getID()] = $slot;
             $slots[] = [
                 'id' => $slot->getID(),
                 'title' => $slot->getTitle(),
@@ -75,7 +77,36 @@ class CateringDesk
             }, $orders),
             'totals' => $catering->totals($orders),
             'flow' => array_map(static fn ($h) => ['id' => $h, 'name' => $names[$h]], array_keys($names)),
+            // what the crew can add to this slot by hand
+            'products' => isset($bySlot[$slotID]) ? $catering->getProductOptions($bySlot[$slotID]) : [],
         ];
+    }
+
+    /**
+     * The crew adds an order for a member, also after the slot's deadline: paid from the member's store credit when
+     * it covers it, else an open bill.
+     *
+     * @throws UserMessageException
+     *
+     * @return array{orderID: int, paid: bool, total: float}
+     */
+    public function addOrder(Event $event, int $slotID, \Concrete\Core\User\UserInfo $customer, int $pID, int $qty, string $nonce, int $staffUID): array
+    {
+        $catering = app(CateringService::class);
+        $slot = $catering->getSlot($slotID);
+        if ($slot === null || $slot->getEvent()->getID() !== $event->getID()) {
+            throw new UserMessageException(t('Unknown catering slot.'));
+        }
+
+        return $catering->placeOrder($event, $slot, $pID, $qty, $customer->getUserObject(), $nonce, true, $staffUID);
+    }
+
+    /**
+     * @throws UserMessageException
+     */
+    public function cancelOrder(Event $event, int $oID, int $staffUID): void
+    {
+        app(CateringService::class)->cancelOrder($event, $oID, $staffUID);
     }
 
     /**

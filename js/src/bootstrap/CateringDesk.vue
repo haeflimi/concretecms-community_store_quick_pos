@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Register › Catering, Bootstrap markup: the delivery list of a slot and the bulk status change. Logic: core/catering.ts.
-import { onMounted, reactive } from 'vue'
-import { createCateringDesk, fill, type RegisterConfig } from '../core'
+import { computed, onBeforeUnmount, onMounted, reactive } from 'vue'
+import { createCateringDesk, fill, formatMoney, type RegisterConfig } from '../core'
 
 const props = defineProps<{ config: RegisterConfig }>()
 const desk = createCateringDesk(props.config, reactive as <T extends object>(o: T) => T)
@@ -10,8 +10,17 @@ const L = props.config.labels
 const qty = (q: number) => String(Number(q.toFixed(2)))
 
 const print = () => window.print()
+const slot = computed(() => s.slots.find((x) => x.id === s.slotID) ?? null)
+const cancel = (oID: number, name: string) => {
+  if (window.confirm(fill(L.cancelOrderConfirm, name))) desk.cancelOrder(oID)
+}
 
-onMounted(() => desk.load(0))
+let stop: (() => void) | undefined
+onMounted(() => {
+  stop = desk.start()
+  desk.load(0)
+})
+onBeforeUnmount(() => stop?.())
 </script>
 
 <template>
@@ -21,10 +30,52 @@ onMounted(() => desk.load(0))
         {{ slot.title }} <small class="opacity-75">· {{ slot.when }}</small>
         <span class="badge text-bg-light ms-1">{{ slot.total }}</span>
       </button>
-      <button type="button" class="btn btn-outline-secondary ms-auto d-print-none" :disabled="!s.orders.length" @click="print()">{{ L.print }}</button>
+      <button type="button" class="btn btn-outline-primary ms-auto d-print-none" :disabled="!s.slotID" @click="s.add ? desk.closeAdd() : desk.openAdd()">{{ L.addOrder }}</button>
+      <button type="button" class="btn btn-outline-secondary d-print-none" :disabled="!s.orders.length" @click="print()">{{ L.print }}</button>
       <button type="button" class="btn btn-outline-secondary d-print-none" :disabled="s.busy" @click="desk.load()">{{ L.reload }}</button>
     </div>
     <div v-if="s.message" class="alert py-2" :class="'alert-' + s.message.type">{{ s.message.text }}</div>
+
+    <div v-if="s.add" class="card mb-3 d-print-none">
+      <div class="card-header d-flex align-items-center">
+        <strong class="me-auto">{{ fill(L.addOrderFor, slot ? slot.title : '') }}</strong>
+        <button type="button" class="btn-close" :aria-label="L.close" @click="desk.closeAdd()"></button>
+      </div>
+      <div class="card-body">
+        <p v-if="slot && !slot.open" class="small text-muted">{{ L.addOrderLate }}</p>
+        <p v-if="!s.products.length" class="text-muted mb-0">{{ L.addOrderNoProducts }}</p>
+        <form v-else class="row g-3 align-items-end" @submit.prevent="desk.addOrder()">
+          <div class="col-md-4 position-relative">
+            <label class="form-label">{{ L.addOrderPerson }}</label>
+            <div v-if="s.add.person" class="d-flex align-items-center gap-2">
+              <strong class="me-auto">{{ s.add.person.name }}</strong>
+              <button type="button" class="btn btn-sm btn-outline-secondary" @click="desk.pickPerson(null)">{{ L.change }}</button>
+            </div>
+            <template v-else>
+              <input type="search" class="form-control" :placeholder="L.searchPlaceholder" :value="s.add.query" @input="desk.searchPerson(($event.target as HTMLInputElement).value)" />
+              <div v-if="s.add.results.length" class="list-group position-absolute start-0 end-0 mx-2 shadow" style="z-index: 5">
+                <button v-for="r in s.add.results" :key="r.uID" type="button" class="list-group-item list-group-item-action" @click="desk.pickPerson({ uID: r.uID, name: r.name, avatar: null })">
+                  <strong>{{ r.name }}</strong> <small class="text-muted">{{ r.email }}</small>
+                </button>
+              </div>
+            </template>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">{{ L.addOrderDish }}</label>
+            <select v-model.number="s.add.pID" class="form-select" @change="desk.setAddQty(s.add.qty)">
+              <option v-for="p in s.products" :key="p.id" :value="p.id">{{ p.name }} · {{ formatMoney(p.price, config.money) }}</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">{{ L.addOrderQty }}</label>
+            <input type="number" class="form-control" min="1" :max="desk.addMax()" step="1" :value="s.add.qty" @change="desk.setAddQty(Number(($event.target as HTMLInputElement).value))" />
+          </div>
+          <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100" :disabled="s.busy || !s.add.person || !s.add.pID">{{ L.addOrderSubmit }}</button>
+          </div>
+        </form>
+      </div>
+    </div>
 
     <div class="row g-3">
       <div class="col-lg-8">
@@ -50,6 +101,7 @@ onMounted(() => desk.load(0))
                 <span v-if="!o.paid" class="badge text-bg-warning">{{ L.unpaid }}</span>
                 <span class="badge text-bg-secondary">{{ desk.statusName(o.status) }}</span>
                 <button v-if="o.next" type="button" class="btn btn-sm btn-outline-primary d-print-none" :disabled="s.busy" @click="desk.setStatus(o.next, [o.oID])">→ {{ desk.statusName(o.next) }}</button>
+                <button type="button" class="btn btn-sm btn-outline-danger d-print-none" :disabled="s.busy" :title="L.cancelOrder" :aria-label="L.cancelOrder" @click="cancel(o.oID, o.name)">&times;</button>
               </li>
             </template>
             <li v-if="s.loaded && !s.orders.length" class="list-group-item text-muted">{{ L.cateringEmpty }}</li>

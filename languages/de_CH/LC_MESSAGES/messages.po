@@ -1088,3 +1088,48 @@ msgstr "Nach Gericht"
 
 msgid "Print"
 msgstr "Drucken"
+
+msgid "Add order"
+msgstr "Bestellung hinzufügen"
+
+msgid "Add an order for \"%s\""
+msgstr "Bestellung für «%s» hinzufügen"
+
+msgid "The order deadline has passed: the order is taken anyway."
+msgstr "Der Bestellschluss ist vorbei: Die Bestellung wird trotzdem angenommen."
+
+msgid "Person (name or badge)"
+msgstr "Person (Name oder Badge)"
+
+msgid "Dish"
+msgstr "Gericht"
+
+msgid "Place order"
+msgstr "Bestellen"
+
+msgid "This delivery has no dishes that can be ordered here."
+msgstr "Für diese Lieferung gibt es keine Gerichte, die hier bestellt werden können."
+
+msgid "Change"
+msgstr "Ändern"
+
+msgid "Close"
+msgstr "Schliessen"
+
+msgid "Cancel order"
+msgstr "Bestellung stornieren"
+
+msgid "Cancel the order of %s?"
+msgstr "Die Bestellung von %s stornieren?"
+
+msgid "Order #%1$s for %2$s: paid from the store credit."
+msgstr "Bestellung #%1$s für %2$s: aus dem Guthaben bezahlt."
+
+msgid "Order #%1$s for %2$s: open bill, paid at the event."
+msgstr "Bestellung #%1$s für %2$s: offene Rechnung, wird am Event bezahlt."
+
+msgid "Order #%s was cancelled."
+msgstr "Bestellung #%s wurde storniert."
+
+msgid "Unknown catering slot."
+msgstr "Unbekannter Catering-Slot."

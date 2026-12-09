@@ -113,6 +113,8 @@ export interface CateringOverview {
   orders: CateringOrder[]
   totals: { name: string; qty: number }[]
   flow: { id: string; name: string }[]
+  /** dishes of the chosen slot the crew can add by hand; max 0 = no limit */
+  products: { id: number; name: string; price: number; max: number }[]
 }
 
 export interface Person {

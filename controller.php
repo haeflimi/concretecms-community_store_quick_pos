@@ -72,7 +72,7 @@ class Controller extends Package
             $router->post('/ccm/quick_pos/kiosk/' . $action, $kiosk . $action);
         }
         $register = 'CommunityStoreQuickPos\Controller\RegisterApi::';
-        foreach (['customer', 'search', 'sell', 'topup', 'assign', 'recent', 'catering', 'catering_status'] as $action) {
+        foreach (['customer', 'search', 'sell', 'topup', 'assign', 'recent', 'catering', 'catering_status', 'catering_add', 'catering_cancel'] as $action) {
             $router->post('/ccm/quick_pos/register/' . $action, $register . $action);
         }
 

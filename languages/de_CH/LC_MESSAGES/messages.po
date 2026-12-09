@@ -1079,3 +1079,12 @@ msgstr "Neu laden"
 #: community_store_quick_pos/src/Controller/RegisterApi.php:200
 msgid "This event has no catering."
 msgstr "Dieses Event hat kein Catering."
+
+msgid "By person"
+msgstr "Nach Person"
+
+msgid "By dish"
+msgstr "Nach Gericht"
+
+msgid "Print"
+msgstr "Drucken"

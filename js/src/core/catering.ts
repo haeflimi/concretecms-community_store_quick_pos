@@ -1,4 +1,4 @@
-import type { CateringOverview, RegisterConfig } from './types'
+import type { CateringOrder, CateringOverview, RegisterConfig } from './types'
 import { ApiError, post } from './util'
 
 export interface CateringState extends CateringOverview {
@@ -7,6 +7,27 @@ export interface CateringState extends CateringOverview {
   /** order IDs ticked for the next status change */
   selected: number[]
   message: { type: 'success' | 'danger' | 'info'; text: string } | null
+  /** how the delivery list is laid out: one row per order, or the orders under each dish */
+  groupBy: CateringGroupBy
+}
+
+export type CateringGroupBy = 'order' | 'dish'
+
+/** a block of the delivery list: all orders (name empty), or the orders that contain one dish with its total */
+export interface CateringGroup {
+  name: string
+  qty: number
+  /** qty: how many of the dish the order has (0 in the list by order) */
+  rows: { order: CateringOrder; qty: number }[]
+}
+
+const GROUP_KEY = 'quickPosCateringGroupBy'
+const storedGroupBy = (): CateringGroupBy => {
+  try {
+    return window.localStorage.getItem(GROUP_KEY) === 'dish' ? 'dish' : 'order'
+  } catch {
+    return 'order'
+  }
 }
 
 /**
@@ -15,7 +36,7 @@ export interface CateringState extends CateringOverview {
  */
 export function createCateringDesk(config: RegisterConfig, makeReactive: <T extends object>(o: T) => T = (o) => o) {
   const L = config.labels
-  const state = makeReactive<CateringState>({ loaded: false, busy: false, selected: [], message: null, slots: [], slotID: 0, orders: [], totals: [], flow: [] })
+  const state = makeReactive<CateringState>({ loaded: false, busy: false, selected: [], message: null, groupBy: storedGroupBy(), slots: [], slotID: 0, orders: [], totals: [], flow: [] })
 
   const call = (action: string, data: Record<string, string | number> = {}) =>
     post<CateringOverview & { changed?: number }>(`${config.api}/${action}`, { bID: config.bID, ccm_token: config.token, ...data }, L.networkError)
@@ -71,7 +92,37 @@ export function createCateringDesk(config: RegisterConfig, makeReactive: <T exte
     return steps.sort((a, b) => order.indexOf(a) - order.indexOf(b))[0] ?? null
   }
 
-  return { state, load, setStatus, toggle, toggleAll, statusName, nextForSelection }
+  const setGroupBy = (groupBy: CateringGroupBy) => {
+    state.groupBy = groupBy
+    try {
+      window.localStorage.setItem(GROUP_KEY, groupBy)
+    } catch {
+      // remembered for this visit only
+    }
+  }
+  /**
+   * The delivery list in blocks. By dish an order shows under each of its dishes; its status and its tick stay
+   * those of the whole order.
+   */
+  const groups = (): CateringGroup[] => {
+    if (state.groupBy !== 'dish') {
+      return state.orders.length ? [{ name: '', qty: 0, rows: state.orders.map((order) => ({ order, qty: 0 })) }] : []
+    }
+    const dishes = new Map<string, CateringGroup>()
+    for (const order of state.orders) {
+      for (const item of order.items) {
+        const dish = dishes.get(item.name) ?? { name: item.name, qty: 0, rows: [] }
+        dishes.set(item.name, dish)
+        dish.qty += item.qty
+        const row = dish.rows.find((r) => r.order.oID === order.oID)
+        if (row) row.qty += item.qty
+        else dish.rows.push({ order, qty: item.qty })
+      }
+    }
+    return [...dishes.values()].sort((a, b) => a.name.localeCompare(b.name))
+  }
+
+  return { state, load, setStatus, toggle, toggleAll, statusName, nextForSelection, setGroupBy, groups }
 }
 
 export type CateringDesk = ReturnType<typeof createCateringDesk>

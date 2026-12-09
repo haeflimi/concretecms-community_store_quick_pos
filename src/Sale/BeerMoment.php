@@ -53,7 +53,9 @@ class BeerMoment
         }
         $uID = (int) ($sale['uID'] ?? 0);
         $user = $uID > 0 ? app(UserInfoRepository::class)->getByID($uID) : null;
+        $participant = $uID > 0 ? app(\CommunityEventManager\Participation\ParticipationService::class)->getParticipant($event, $uID) : null;
         app(MomentFeed::class)->push($event, MomentFeed::BEER, MomentFeed::person($user) + [
+            'seat' => $participant ? $participant->getVisibleSeatID() : null,
             'product' => count($names) === 1 ? (string) array_key_first($names) : '',
             'qty' => $qty,
         ]);

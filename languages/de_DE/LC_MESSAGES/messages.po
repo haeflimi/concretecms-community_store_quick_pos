@@ -1133,3 +1133,15 @@ msgstr "Bestellung #%s wurde storniert."
 
 msgid "Unknown catering slot."
 msgstr "Unbekannter Catering-Slot."
+
+msgid "Overlays"
+msgstr "Einblendungen"
+
+msgid "\"Beer bought\" overlay: product group"
+msgstr "Einblendung „Bier gekauft“: Produktgruppe"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "A kiosk or register sale with a product of this group shows on the big screens and the live dashboard of the running event."
+msgstr "Ein Verkauf am Kiosk oder an der Kasse mit einem Produkt dieser Gruppe erscheint auf den Grossbildschirmen und dem Live-Dashboard des laufenden Events."

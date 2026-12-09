@@ -29,6 +29,9 @@ defined('C5_EXECUTE') or die('Access Denied.');
  */
 class SaleService
 {
+    /** fired after every booked sale; arguments: saleID, source, method, uID, total, lines (pID, name, qty) */
+    public const EVENT_SALE = 'on_quick_pos_sale';
+
     public const METHOD_TAB = 'tab';
     public const METHOD_CREDIT = 'credit';
     public const METHOD_CASH = 'cash';
@@ -173,6 +176,15 @@ class SaleService
             throw $e;
         }
         $this->logger->info(sprintf('Quick POS: sale #%d (%s, %s, user %d, staff %d, order %d): %s.', $saleID, $context['source'], $method, $uID, $staffUID, $order->getOrderID(), $total));
+        // for whoever wants to react to a sale (the "beer bought" overlay does); a listener never breaks the sale
+        try {
+            app('director')->dispatch(self::EVENT_SALE, new \Symfony\Component\EventDispatcher\GenericEvent(null, [
+                'saleID' => $saleID, 'source' => (string) $context['source'], 'method' => $method, 'uID' => $uID, 'total' => $total,
+                'lines' => array_map(static fn (array $line): array => ['pID' => (int) $line['pID'], 'name' => (string) $line['name'], 'qty' => (float) $line['qty']], $lines),
+            ]));
+        } catch (\Throwable $e) {
+            $this->logger->notice('Quick POS: a listener of the sale event failed: ' . $e->getMessage());
+        }
 
         return $this->findByUuid($uuid);
     }

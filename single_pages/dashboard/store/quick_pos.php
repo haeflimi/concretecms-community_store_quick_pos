@@ -89,6 +89,21 @@ $tabs = ['badges' => t('Badges'), 'devices' => t('Kiosk devices'), 'settings' =>
                 </div>
             </div>
         </fieldset>
+        <?php if (!empty($momentsAvailable)) { ?>
+            <fieldset class="mb-4">
+                <legend><?= t('Overlays') ?></legend>
+                <div class="col-sm-6 mb-3">
+                    <label class="form-label" for="beer_group"><?= t('"Beer bought" overlay: product group') ?></label>
+                    <select class="form-select" id="beer_group" name="beer_group">
+                        <option value="0"><?= t('Off') ?></option>
+                        <?php foreach ($productGroups as $gID => $name) { ?>
+                            <option value="<?= (int) $gID ?>"<?= (int) $settings['beer_group'] === (int) $gID ? ' selected' : '' ?>><?= h($name) ?></option>
+                        <?php } ?>
+                    </select>
+                    <div class="form-text"><?= t('A kiosk or register sale with a product of this group shows on the big screens and the live dashboard of the running event.') ?></div>
+                </div>
+            </fieldset>
+        <?php } ?>
         <button class="btn btn-primary"><?= t('Save') ?></button>
     </form>
 

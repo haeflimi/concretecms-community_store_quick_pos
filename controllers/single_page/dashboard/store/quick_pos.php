@@ -29,8 +29,15 @@ class QuickPos extends DashboardPageController
             'max_missing' => Settings::int('badge.max_missing', 0, 8),
             'session_max' => Settings::int('kiosk.session_max', 60, 3600),
             'max_failures' => Settings::int('kiosk.max_failures', 1, 100),
+            'beer_group' => (int) Settings::get(\CommunityStoreQuickPos\Sale\BeerMoment::SETTING, 0),
             'lock_seconds' => Settings::int('kiosk.lock_seconds', 5, 3600),
         ]);
+        $groups = [];
+        foreach (\Concrete\Package\CommunityStore\Src\CommunityStore\Group\GroupList::getGroupList() as $group) {
+            $groups[(int) $group->getID()] = (string) $group->getGroupName();
+        }
+        $this->set('productGroups', $groups);
+        $this->set('momentsAvailable', \CommunityStoreQuickPos\Sale\BeerMoment::isAvailable());
         $this->set('attributeBadges', (int) $this->app->make('database')->connection()->fetchOne(
             "SELECT COUNT(*) FROM UserAttributeValues uav INNER JOIN AttributeKeys ak ON ak.akID = uav.akID WHERE ak.akHandle = 'badge_id'"
         ));
@@ -108,6 +115,7 @@ class QuickPos extends DashboardPageController
             Settings::save('kiosk.session_max', max(60, min(3600, (int) $post->get('session_max'))));
             Settings::save('kiosk.max_failures', max(1, min(100, (int) $post->get('max_failures'))));
             Settings::save('kiosk.lock_seconds', max(5, min(3600, (int) $post->get('lock_seconds'))));
+            Settings::save(\CommunityStoreQuickPos\Sale\BeerMoment::SETTING, max(0, (int) $post->get('beer_group')));
             $this->flash('success', t('Settings saved.'));
         }
 

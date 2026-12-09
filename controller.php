@@ -66,6 +66,10 @@ class Controller extends Package
         $this->app->make('director')->addListener('on_event_figures_register', static function ($event) {
             \CommunityStoreQuickPos\Figure\ShopFigures::register($event->getSubject());
         });
+        // "beer bought" overlay of the running event (community_event_manager), see Sale\BeerMoment
+        $this->app->make('director')->addListener(\CommunityStoreQuickPos\Sale\SaleService::EVENT_SALE, static function ($event) {
+            \CommunityStoreQuickPos\Sale\BeerMoment::onSale($event->getArguments());
+        });
         $router = $this->app->make(Router::class);
         $kiosk = 'CommunityStoreQuickPos\Controller\KioskApi::';
         foreach (['enroll', 'scan', 'self', 'checkout', 'logout'] as $action) {

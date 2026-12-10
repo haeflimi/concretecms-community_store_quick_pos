@@ -1145,3 +1145,33 @@ msgstr "Aus"
 
 msgid "A kiosk or register sale with a product of this group shows on the big screens and the live dashboard of the running event."
 msgstr "Ein Verkauf am Kiosk oder an der Kasse mit einem Produkt dieser Gruppe erscheint auf den Grossbildschirmen und dem Live-Dashboard des laufenden Events."
+
+msgid "Test beer"
+msgstr "Testbier"
+
+msgid "Test delivery"
+msgstr "Test-Lieferung"
+
+msgid "No event with check-in is running or coming up: there is nowhere to show the overlay."
+msgstr "Es läuft oder kommt kein Event mit Check-in: Die Einblendung kann nirgends erscheinen."
+
+msgid "The test overlay could not be sent."
+msgstr "Die Test-Einblendung konnte nicht gesendet werden."
+
+msgid "Test overlay sent to the screens of \"%s\". It shows within a few seconds."
+msgstr "Test-Einblendung an die Bildschirme von „%s“ gesendet. Sie erscheint in wenigen Sekunden."
+
+msgid "Test an overlay"
+msgstr "Einblendung testen"
+
+msgid "Beer bought"
+msgstr "Bier gekauft"
+
+msgid "Check-in"
+msgstr "Check-in"
+
+msgid "Food is here"
+msgstr "Essen ist da"
+
+msgid "Shows the overlay once on every big screen and live dashboard of the running event, with you as the person. Nothing is sold or booked."
+msgstr "Zeigt die Einblendung einmal auf allen Großbildschirmen und Live-Dashboards des laufenden Events, mit dir als Person. Es wird nichts verkauft oder gebucht."

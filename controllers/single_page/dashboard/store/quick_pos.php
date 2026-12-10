@@ -106,6 +106,36 @@ class QuickPos extends DashboardPageController
         return $this->buildRedirect($this->action() . '?tab=devices');
     }
 
+    /**
+     * Fires a test overlay on the big screens and the live dashboard of the running event, with the signed-in
+     * staff member as the person: to check the screens without selling a beer or checking somebody in.
+     */
+    public function test_moment()
+    {
+        if ($this->check('test_moment') && \CommunityStoreQuickPos\Sale\BeerMoment::isAvailable()) {
+            $type = (string) $this->request->request->get('type');
+            $event = $this->app->make(\CommunityEventManager\Event\EventService::class)->getCurrentCheckinEvent();
+            $feed = $this->app->make(\CommunityEventManager\Moment\MomentFeed::class);
+            $me = $this->app->make(\Concrete\Core\User\User::class)->getUserInfoObject();
+            $participant = $event && $me ? $this->app->make(\CommunityEventManager\Participation\ParticipationService::class)->getParticipant($event, (int) $me->getUserID()) : null;
+            $person = \CommunityEventManager\Moment\MomentFeed::person($me) + ['seat' => $participant ? $participant->getVisibleSeatID() : null];
+            $data = [
+                \CommunityEventManager\Moment\MomentFeed::BEER => $person + ['product' => t('Test beer'), 'qty' => 1],
+                \CommunityEventManager\Moment\MomentFeed::CHECKIN => $person + ['present' => 0, 'expected' => 0],
+                \CommunityEventManager\Moment\MomentFeed::FOOD => ['slotID' => 0, 'title' => t('Test delivery'), 'orders' => 0],
+            ];
+            if ($event === null) {
+                $this->flash('error', t('No event with check-in is running or coming up: there is nowhere to show the overlay.'));
+            } elseif (!isset($data[$type]) || $feed->push($event, $type, $data[$type]) === null) {
+                $this->flash('error', t('The test overlay could not be sent.'));
+            } else {
+                $this->flash('success', t('Test overlay sent to the screens of "%s". It shows within a few seconds.', $event->getName()));
+            }
+        }
+
+        return $this->buildRedirect($this->action() . '?tab=settings');
+    }
+
     public function save_settings()
     {
         if ($this->check('save_settings')) {

@@ -106,6 +106,18 @@ $tabs = ['badges' => t('Badges'), 'devices' => t('Kiosk devices'), 'settings' =>
         <?php } ?>
         <button class="btn btn-primary"><?= t('Save') ?></button>
     </form>
+    <?php if (!empty($momentsAvailable)) { ?>
+        <form method="post" action="<?= h($view->action('test_moment')) ?>" class="mt-4" style="max-width: 640px">
+            <?php $token->output('test_moment') ?>
+            <label class="form-label d-block"><?= t('Test an overlay') ?></label>
+            <div class="btn-group">
+                <button class="btn btn-outline-secondary" name="type" value="beer"><?= t('Beer bought') ?></button>
+                <button class="btn btn-outline-secondary" name="type" value="checkin"><?= t('Check-in') ?></button>
+                <button class="btn btn-outline-secondary" name="type" value="food"><?= t('Food is here') ?></button>
+            </div>
+            <div class="form-text"><?= t('Shows the overlay once on every big screen and live dashboard of the running event, with you as the person. Nothing is sold or booked.') ?></div>
+        </form>
+    <?php } ?>
 
 <?php } else { ?>
     <div class="row g-4 mb-4">

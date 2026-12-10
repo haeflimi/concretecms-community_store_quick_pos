@@ -22,9 +22,9 @@ defined('C5_EXECUTE') or die('Access Denied.');
 /**
  * JSON endpoints of the self-service kiosk (/ccm/quick_pos/kiosk/…), each for a kiosk page ("cID"). Every request
  * needs an enrolled device (cookie, SameSite=Strict, so no CSRF token is needed and a tablet can stay open for
- * days). A scan identifies the customer for this device's session; the badge is never sent back. Paying needs a
- * second scan of the same person's badge. Signed-in users who may edit the kiosk page need no badge: "self" signs
- * them in as themselves (CSRF token from the page), and their checkout is confirmed with a button instead.
+ * days). A scan identifies the customer for this device's session; the badge is never sent back. Paying needs no
+ * second scan: the sale is booked for the session's customer. Signed-in users who may edit the kiosk page need no
+ * badge: "self" signs them in as themselves (CSRF token from the page, checked again when they pay).
  */
 class KioskApi extends Controller
 {
@@ -133,8 +133,8 @@ class KioskApi extends Controller
     }
 
     /**
-     * Pay: the cart goes on the customer's event tab, confirmed by scanning the badge again (page editors: by the
-     * page's token, they are still signed in as the same user).
+     * Pay: the cart goes on the event tab of the customer who scanned in (page editors: checked by the page's
+     * token, they are still signed in as the same user).
      */
     public function checkout(): JsonResponse
     {
@@ -158,14 +158,6 @@ class KioskApi extends Controller
                 $this->session()->remove(self::SESSION);
 
                 return $this->fail(t('Your session ran out. Please sign in again.'), 401, 'session');
-            }
-        } else {
-            $match = $this->match($device['id'], (string) $this->request->request->get('tag', ''));
-            if ($match instanceof JsonResponse) {
-                return $match;
-            }
-            if ((int) $match->user->getUserID() !== (int) $session['uID']) {
-                return $this->fail(t('This is not the badge you signed in with.'), 409, 'other_badge');
             }
         }
         $event = Kiosk::event($page);

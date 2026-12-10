@@ -100,7 +100,7 @@ onBeforeUnmount(() => stop?.())
     </div>
 
     <!-- shopping screens share a header -->
-    <template v-else-if="s.customer && ['catalog', 'cart', 'pay', 'done', 'error'].includes(s.screen)">
+    <template v-else-if="s.customer && ['catalog', 'cart', 'done', 'error'].includes(s.screen)">
       <div class="qpos-bar d-flex align-items-center gap-3 px-3 py-2 border-bottom">
         <strong class="me-auto">{{ config.eventName }} · {{ L.selfService }}</strong>
         <img v-if="s.customer.avatar" :src="s.customer.avatar" alt="" class="rounded-circle" width="32" height="32" />
@@ -151,63 +151,40 @@ onBeforeUnmount(() => stop?.())
             <p class="small text-muted">{{ L.zeroRemoves }}</p>
           </div>
           <div class="col-lg-4">
-            <CartSummary :title="L.total" :lines="kiosk.lines()" :total="kiosk.money(kiosk.total())" :labels="L" :money="kiosk.money" :cta="L.payNow" :footnote="s.self ? L.selfPayFootnote : L.payFootnote" :extra="tabRows" @checkout="kiosk.toPay()" />
+            <CartSummary :title="L.total" :lines="kiosk.lines()" :total="kiosk.money(kiosk.total())" :labels="L" :money="kiosk.money" :cta="L.payNow" :footnote="L.cartFootnote" :extra="tabRows" @checkout="kiosk.toPay()" />
           </div>
         </div>
       </div>
 
-      <div v-else-if="s.screen === 'pay'" class="container py-5">
-        <div class="row align-items-center g-5">
-          <div class="col-lg-6">
-            <h1 class="display-5 fw-bold">{{ s.self ? L.selfConfirmTitle : L.confirmTitle }}</h1>
-            <p class="lead">{{ s.self ? L.selfConfirmText : L.confirmText }}</p>
-            <div class="d-flex gap-5 my-4">
-              <div><div class="text-muted small text-uppercase">{{ L.amount }}</div><div class="display-6 fw-bold">{{ kiosk.money(kiosk.total()) }}</div></div>
-              <div><div class="text-muted small text-uppercase">{{ L.tabAfter }}</div><div class="display-6">{{ kiosk.money(kiosk.tabAfter()) }}</div></div>
+      <div v-else-if="s.screen === 'done' && s.receipt" class="qpos-result bg-success-subtle border border-success" role="status">
+        <div class="container py-5">
+          <div class="row g-5 align-items-center">
+            <div class="col-lg-7">
+              <h1 class="display-4 fw-bold text-success"><span class="qpos-result-mark bg-success text-white">✓</span>{{ fill(L.thanks, s.customer.name) }}</h1>
+              <p class="lead">{{ L.doneText }}</p>
+              <div class="d-flex gap-2 align-items-center">
+                <button type="button" class="btn btn-outline-primary btn-lg" @click="kiosk.keepShopping()">{{ L.continueShopping }}</button>
+                <button type="button" class="btn btn-primary btn-lg" @click="kiosk.signOut()">{{ L.done }}</button>
+                <span class="text-muted small">{{ fill(L.signOutIn, `0:0${s.countdown}`) }}</span>
+              </div>
             </div>
-            <button type="button" class="btn btn-outline-secondary" @click="kiosk.toCart()">← {{ L.backToCart }}</button>
-          </div>
-          <div v-if="s.self" class="col-lg-6 text-center">
-            <button type="button" class="btn btn-primary btn-lg" :disabled="s.busy" @click="kiosk.confirmSelf()">{{ L.pay }} · {{ kiosk.money(kiosk.total()) }}</button>
-            <div v-if="s.notice" class="alert alert-danger mt-3" role="alert">{{ s.notice }}</div>
-          </div>
-          <div v-else class="col-lg-6 text-center">
-            <div class="qpos-reader qpos-reader-lg mx-auto mb-3" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="88" height="88" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.86a10 10 0 0 1 14 0M8.5 16.43a5 5 0 0 1 7 0" /></svg>
-            </div>
-            <p class="text-uppercase fw-bold"><span class="spinner-grow spinner-grow-sm text-success me-2" />{{ L.waiting }}</p>
-            <div v-if="s.notice" class="alert alert-danger" role="alert">{{ s.notice }}</div>
-          </div>
-        </div>
-      </div>
-
-      <div v-else-if="s.screen === 'done' && s.receipt" class="container py-5">
-        <div class="row g-5 align-items-center">
-          <div class="col-lg-7">
-            <h1 class="display-4 fw-bold text-success">{{ fill(L.thanks, s.customer.name) }}</h1>
-            <p class="lead">{{ L.doneText }}</p>
-            <div class="d-flex gap-2 align-items-center">
-              <button type="button" class="btn btn-outline-primary btn-lg" @click="kiosk.keepShopping()">{{ L.continueShopping }}</button>
-              <button type="button" class="btn btn-primary btn-lg" @click="kiosk.signOut()">{{ L.done }}</button>
-              <span class="text-muted small">{{ fill(L.signOutIn, `0:0${s.countdown}`) }}</span>
-            </div>
-          </div>
-          <div class="col-lg-5">
-            <div class="card">
-              <div class="card-body font-monospace">
-                <div class="d-flex justify-content-between text-muted mb-2"><span>{{ L.receipt }}</span><span>#{{ s.receipt.number }} · {{ s.receipt.time }}</span></div>
-                <div v-for="line in s.receipt.lines" :key="line.pID" class="d-flex justify-content-between"><span>{{ line.qty }}× {{ line.name }}</span><span>{{ kiosk.money(line.price * line.qty) }}</span></div>
-                <div class="d-flex justify-content-between fw-bold border-top mt-2 pt-2"><span>{{ L.total }}</span><span>{{ kiosk.money(s.receipt.total) }}</span></div>
-                <div class="d-flex justify-content-between text-muted"><span>{{ L.newTab }}</span><span>{{ kiosk.money(s.customer.tabTotal) }}</span></div>
+            <div class="col-lg-5">
+              <div class="card">
+                <div class="card-body font-monospace">
+                  <div class="d-flex justify-content-between text-muted mb-2"><span>{{ L.receipt }}</span><span>#{{ s.receipt.number }} · {{ s.receipt.time }}</span></div>
+                  <div v-for="line in s.receipt.lines" :key="line.pID" class="d-flex justify-content-between"><span>{{ line.qty }}× {{ line.name }}</span><span>{{ kiosk.money(line.price * line.qty) }}</span></div>
+                  <div class="d-flex justify-content-between fw-bold border-top mt-2 pt-2"><span>{{ L.total }}</span><span>{{ kiosk.money(s.receipt.total) }}</span></div>
+                  <div class="d-flex justify-content-between text-muted"><span>{{ L.newTab }}</span><span>{{ kiosk.money(s.customer.tabTotal) }}</span></div>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div v-else-if="s.screen === 'error' && s.error" class="container py-5" style="max-width: 720px">
-        <h1 class="h2">{{ s.error.title }}</h1>
-        <div class="alert alert-danger">{{ s.error.message }}</div>
+      <div v-else-if="s.screen === 'error' && s.error" class="qpos-result bg-danger-subtle border border-danger p-5" role="alert">
+        <h1 class="display-5 fw-bold text-danger"><span class="qpos-result-mark bg-danger text-white">✕</span>{{ s.error.title }}</h1>
+        <div class="alert alert-danger fs-4">{{ s.error.message }}</div>
         <div class="d-flex gap-2">
           <button type="button" class="btn btn-primary" @click="kiosk.back()">{{ s.error.back === 'cart' ? L.editCart : L.back }}</button>
           <button type="button" class="btn btn-outline-secondary" @click="kiosk.signOut()">{{ L.cancel }}</button>
@@ -216,9 +193,9 @@ onBeforeUnmount(() => stop?.())
     </template>
 
     <!-- error before signing in (known person who can't buy here) -->
-    <div v-else-if="s.screen === 'error' && s.error" class="container py-5" style="max-width: 720px">
-      <h1 class="h2">{{ s.error.title }}</h1>
-      <div class="alert alert-warning">{{ s.error.message }}</div>
+    <div v-else-if="s.screen === 'error' && s.error" class="qpos-result bg-danger-subtle border border-danger p-5" role="alert">
+      <h1 class="display-5 fw-bold text-danger"><span class="qpos-result-mark bg-danger text-white">✕</span>{{ s.error.title }}</h1>
+      <div class="alert alert-danger fs-4">{{ s.error.message }}</div>
       <button type="button" class="btn btn-primary" @click="kiosk.back()">{{ L.back }}</button>
     </div>
 

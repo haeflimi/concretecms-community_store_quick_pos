@@ -2,12 +2,12 @@ import { listenForBadges } from './badgeReader'
 import type { KioskConfig, KioskCustomer, Line, Product, Receipt } from './types'
 import { ApiError, cartLines, cartTotal, cartCount, clearCart, coverScreen, fill, formatMoney, maxOf, post, setQty, uuid, type Cart } from './util'
 
-export type KioskScreen = 'enroll' | 'unavailable' | 'idle' | 'login' | 'catalog' | 'cart' | 'pay' | 'done' | 'error'
+export type KioskScreen = 'enroll' | 'unavailable' | 'idle' | 'login' | 'catalog' | 'cart' | 'done' | 'error'
 
 export interface KioskState {
   screen: KioskScreen
   customer: KioskCustomer | null
-  /** signed in without a badge (page editor): paying is confirmed with a button */
+  /** signed in without a badge (page editor) */
   self: boolean
   cart: Cart
   /** 0 = favourites, else a group ID */
@@ -30,9 +30,10 @@ const DONE_SECONDS = 8
 const RELOAD_AFTER_MS = 30 * 60 * 1000
 
 /**
- * The kiosk flow, independent of the UI framework: idle → (badge) login → catalog ⇄ cart → pay → (badge) done.
- * Visitors who may edit the page (config.self) are signed in as themselves when the kiosk starts and confirm with a
- * button instead of the second scan. Pass Vue's reactive() as makeReactive and render from kiosk.state.
+ * The kiosk flow, independent of the UI framework: idle → (badge) login → catalog ⇄ cart → done. The badge is
+ * scanned once: the pay button in the cart books the sale for the signed-in customer. Visitors who may edit the page
+ * (config.self) are signed in as themselves when the kiosk starts. Pass Vue's reactive() as makeReactive and render
+ * from kiosk.state.
  */
 export function createKiosk(config: KioskConfig, makeReactive: <T extends object>(o: T) => T = (o) => o) {
   const L = config.labels
@@ -87,7 +88,7 @@ export function createKiosk(config: KioskConfig, makeReactive: <T extends object
   }
   const touch = () => {
     window.clearTimeout(idleTimer)
-    if (['login', 'catalog', 'cart', 'pay', 'error'].includes(state.screen) && state.customer) {
+    if (['login', 'catalog', 'cart', 'error'].includes(state.screen) && state.customer) {
       idleTimer = window.setTimeout(signOut, config.idleSeconds * 1000)
     }
   }
@@ -160,19 +161,11 @@ export function createKiosk(config: KioskConfig, makeReactive: <T extends object
     }
   }
 
-  async function confirm(tag: string) {
-    await checkout({ tag })
-  }
-
-  /** page editors: no second scan, a button confirms */
-  async function confirmSelf() {
-    if (!state.self || state.screen !== 'pay') return
-    await checkout({ ccm_token: config.selfToken })
-  }
-
-  async function checkout(proof: Record<string, string | number | null | undefined>) {
+  /** books the cart for the signed-in customer (page editors: with the page's token) */
+  async function checkout() {
     if (state.busy) return
     state.busy = true
+    const proof = state.self ? { ccm_token: config.selfToken } : {}
     const items = Object.fromEntries(Object.entries(state.cart))
     try {
       const data = await call<{ receipt: Receipt; stock: Record<number, number | null>; account?: number | null }>('checkout', { ...proof, uuid: cartID, items: JSON.stringify(items) })
@@ -189,13 +182,9 @@ export function createKiosk(config: KioskConfig, makeReactive: <T extends object
       state.screen = 'done'
       startCountdown()
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'other_badge') {
-        showNotice(error.message)
-      } else if (error instanceof ApiError && error.code === 'session') {
+      if (error instanceof ApiError && error.code === 'session') {
         state.customer = null
         fail(error, 'idle')
-      } else if (error instanceof ApiError && ['reread', 'unknown'].includes(error.code)) {
-        showNotice(error.message)
       } else {
         fail(error, 'cart')
       }
@@ -216,8 +205,6 @@ export function createKiosk(config: KioskConfig, makeReactive: <T extends object
   function scanned(tag: string) {
     if (state.screen === 'idle' || state.screen === 'login' || (state.screen === 'error' && state.error?.back === 'idle')) {
       login(tag)
-    } else if (state.screen === 'pay' && !state.self) {
-      confirm(tag)
     }
   }
 
@@ -266,7 +253,7 @@ export function createKiosk(config: KioskConfig, makeReactive: <T extends object
         go('error')
         return
       }
-      if (lines().length) go('pay')
+      if (lines().length) checkout()
     },
     back: () => {
       const back = state.error?.back ?? 'catalog'
@@ -310,7 +297,6 @@ export function createKiosk(config: KioskConfig, makeReactive: <T extends object
     },
     scanned,
     loginSelf,
-    confirmSelf,
     async enroll(name: string) {
       state.busy = true
       try {

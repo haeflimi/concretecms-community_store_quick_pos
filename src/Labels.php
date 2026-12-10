@@ -62,14 +62,7 @@ class Labels
             'continueShopping' => t('Keep shopping'),
             'zeroRemoves' => t('Setting a quantity to 0 removes the item.'),
             'payNow' => t('Put it on my tab'),
-            'payFootnote' => t('You confirm with your badge in the next step.'),
-            'pay' => t('Confirm'),
-            'confirmTitle' => t('Confirm with your badge'),
-            'confirmText' => t('Hold your badge to the reader once more. Only then is it put on your tab.'),
-            'amount' => t('Amount'),
             'tabAfter' => t('Tab after'),
-            'backToCart' => t('Back to the cart'),
-            'waiting' => t('Waiting for badge …'),
             'thanks' => t('Thanks, %s!'),
             'doneText' => t('It is on your tab. Take your things from the shelf.'),
             'newTab' => t('New tab total'),
@@ -90,9 +83,6 @@ class Labels
             'selfSignIn' => t('Use the kiosk as %s'),
             'selfHint' => t('No badge reader? You may edit this page, so you can sign in without a badge.'),
             'selfRecognised' => t('Signed in without a badge'),
-            'selfPayFootnote' => t('You confirm in the next step.'),
-            'selfConfirmTitle' => t('Confirm your order'),
-            'selfConfirmText' => t('You are signed in without a badge, so there is no second scan. Confirm to put it on your tab.'),
         ];
     }
 

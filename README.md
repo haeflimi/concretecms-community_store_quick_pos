@@ -3,7 +3,7 @@
 Point of sale for Community Store (Concrete CMS 9, PHP 8):
 
 - **Kiosk** (page type "Kiosk"): visitors scan their badge, pick products and put them on their **event tab**
-  (Community Event Manager). Paying needs a second scan of the same badge. Any number of kiosk pages, each set up by
+  (Community Event Manager). One scan signs them in; the pay button in the cart books the sale, no second scan. Any number of kiosk pages, each set up by
   page attributes.
 - **Register** (block "Quick POS Register"): staff sell for cash, card, TWINT, store credit (Community Store Credit) or
   onto a participant's event tab, top up store credit and assign badges.
@@ -45,8 +45,7 @@ Point of sale for Community Store (Concrete CMS 9, PHP 8):
 - After a scan, the customer is held in the device's server session for at most 10 minutes. The badge is never sent
   back to the browser, and staff pages never contain badge ids.
 - **No badge needed for page editors:** a signed-in user who may edit the kiosk page is signed in as themselves
-  when the kiosk loads (and can do so again from the start screen). Paying is confirmed with a button instead of the
-  second scan; the request carries a CSRF token from the page and is checked against the page permission again.
+  when the kiosk loads (and can do so again from the start screen). Their checkout request carries a CSRF token from the page and is checked against the page permission again.
   The device still has to be enrolled. Meant for testing without a reader.
 
 ## Selling

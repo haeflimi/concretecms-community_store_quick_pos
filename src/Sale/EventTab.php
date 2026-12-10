@@ -87,14 +87,18 @@ class EventTab
 
             return $result;
         }
-        $order = app(TabService::class)->getOrder($participant);
-        if ($participant->isTabSettled() || ($order !== null && $order->getPaid())) {
+        $tab = app(TabService::class);
+        $order = $tab->getOrder($participant);
+        $settled = $participant->isTabSettled() || ($order !== null && $order->getPaid());
+        // a tab paid before leaving: the next purchase starts a new one (TabService::openOrder())
+        $fresh = $settled && method_exists($tab, 'canStartNewOrder') && $tab->canStartNewOrder($participant);
+        if ($settled && !$fresh) {
             $result['state'] = self::CLOSED;
 
             return $result;
         }
         $result['state'] = self::OK;
-        $result['total'] = $order !== null ? $this->orderTotal($order) : 0.0;
+        $result['total'] = $order !== null && !$fresh ? $this->orderTotal($order) : 0.0;
 
         return $result;
     }

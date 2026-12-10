@@ -89,8 +89,7 @@ onBeforeUnmount(() => stop?.())
           <img v-if="s.customer.avatar" :src="s.customer.avatar" alt="" class="rounded-circle mb-3" width="96" height="96" />
           <h1 class="h2">{{ fill(L.hello, s.customer.name) }}</h1>
           <p v-if="s.customer.seat" class="text-muted">{{ fill(L.seat, s.customer.seat) }}</p>
-          <p class="text-uppercase text-muted small mb-0">{{ s.customer.account !== null ? L.yourBalance : L.yourTab }}</p>
-          <p class="display-6 fw-bold" :class="{ 'text-danger': s.customer.account !== null && s.customer.account < 0 }">{{ kiosk.money(s.customer.account !== null ? s.customer.account : s.customer.tabTotal) }}</p>
+          <p class="text-muted small">{{ s.customer.account !== null ? L.yourBalance : L.yourTab }}: {{ kiosk.money(s.customer.account !== null ? s.customer.account : s.customer.tabTotal) }}</p>
           <div class="d-flex gap-2 justify-content-center">
             <button type="button" class="btn btn-outline-secondary btn-lg" @click="kiosk.signOut()">{{ L.notYou }}</button>
             <button type="button" class="btn btn-primary btn-lg" @click="kiosk.shop()">{{ L.shop }} →</button>
@@ -105,7 +104,7 @@ onBeforeUnmount(() => stop?.())
         <strong class="me-auto">{{ config.eventName }} · {{ L.selfService }}</strong>
         <img v-if="s.customer.avatar" :src="s.customer.avatar" alt="" class="rounded-circle" width="32" height="32" />
         <span>{{ s.customer.name }}<small v-if="s.customer.seat" class="text-muted"> · {{ fill(L.seat, s.customer.seat) }}</small></span>
-        <span v-if="s.customer.account !== null" class="badge" :class="s.customer.account < 0 ? 'bg-danger' : 'bg-success'">{{ L.yourBalance }}: {{ kiosk.money(s.customer.account) }}</span>
+        <span v-if="s.customer.account !== null" class="badge bg-secondary">{{ L.yourBalance }}: {{ kiosk.money(s.customer.account) }}</span>
         <span v-else class="badge bg-warning text-dark">{{ L.yourTab }}: {{ kiosk.money(s.customer.tabTotal) }}</span>
         <button type="button" class="btn btn-outline-secondary btn-sm" @click="kiosk.signOut()">{{ L.signOut }}</button>
       </div>

@@ -91,6 +91,23 @@ class KioskApi extends Controller
     }
 
     /**
+     * The customer's total balance: store credit minus everything still owed on open orders and event tabs (what
+     * the account page and the site header show as well). Null without the community_store_credit package: the
+     * kiosk then shows the event tab alone.
+     */
+    protected function account(int $uID): ?float
+    {
+        if (!class_exists(\CommunityStoreCredit\Service\AccountOverview::class)) {
+            return null;
+        }
+        try {
+            return (float) $this->app->make(\CommunityStoreCredit\Service\AccountOverview::class)->summary($uID)['net'];
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
      * Starts the customer's kiosk session (after a badge match, or as the page editor: $self).
      */
     protected function signIn(array $device, Page $page, UserInfo $user, bool $self): JsonResponse
@@ -99,7 +116,7 @@ class KioskApi extends Controller
         $status = $this->app->make(EventTab::class)->status($event, (int) $user->getUserID());
         $sales = $this->app->make(SaleService::class);
         // amounts go out as numbers: the browser formats them like the page did (API routes may run in another locale)
-        $customer = PosBlock::person($user) + ['seat' => $status['seat'], 'tabTotal' => $status['total']];
+        $customer = PosBlock::person($user) + ['seat' => $status['seat'], 'tabTotal' => $status['total'], 'account' => $this->account((int) $user->getUserID())];
         if ($status['state'] !== EventTab::OK) {
             return new JsonResponse(['ok' => false, 'code' => $status['state'], 'error' => EventTab::message($status['state']), 'customer' => $customer], 403);
         }
@@ -170,7 +187,7 @@ class KioskApi extends Controller
         // keep shopping is allowed, the session goes on (until it runs out)
         $this->session()->set(self::SESSION, ['startedAt' => time()] + $session);
 
-        return new JsonResponse(['ok' => true, 'receipt' => $receipt, 'stock' => $catalog->stockOf(array_column($receipt['lines'], 'pID'))]);
+        return new JsonResponse(['ok' => true, 'receipt' => $receipt, 'stock' => $catalog->stockOf(array_column($receipt['lines'], 'pID')), 'account' => $this->account((int) $receipt['uID'])]);
     }
 
     public function logout(): JsonResponse

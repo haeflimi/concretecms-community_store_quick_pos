@@ -126,6 +126,8 @@ export interface Person {
 export interface KioskCustomer extends Person {
   seat: string | null
   tabTotal: number
+  /** total balance: store credit minus open orders and tabs; null when the site has no store credit */
+  account: number | null
 }
 
 export interface RegisterCustomer extends Person {

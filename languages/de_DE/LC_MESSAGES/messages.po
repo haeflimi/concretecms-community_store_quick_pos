@@ -1175,3 +1175,6 @@ msgstr "Essen ist da"
 
 msgid "Shows the overlay once on every big screen and live dashboard of the running event, with you as the person. Nothing is sold or booked."
 msgstr "Zeigt die Einblendung einmal auf allen Großbildschirmen und Live-Dashboards des laufenden Events, mit dir als Person. Es wird nichts verkauft oder gebucht."
+
+msgid "Your balance"
+msgstr "Dein Saldo"

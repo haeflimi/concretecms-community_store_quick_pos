@@ -50,6 +50,7 @@ class Labels
             'hello' => t('Hi, %s'),
             'seat' => t('Seat %s'),
             'yourTab' => t('Your LAN tab'),
+            'yourBalance' => t('Your balance'),
             'notYou' => t('Not you?'),
             'shop' => t('Start shopping'),
             'signOut' => t('Sign out'),

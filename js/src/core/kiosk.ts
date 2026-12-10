@@ -175,11 +175,14 @@ export function createKiosk(config: KioskConfig, makeReactive: <T extends object
     state.busy = true
     const items = Object.fromEntries(Object.entries(state.cart))
     try {
-      const data = await call<{ receipt: Receipt; stock: Record<number, number | null> }>('checkout', { ...proof, uuid: cartID, items: JSON.stringify(items) })
+      const data = await call<{ receipt: Receipt; stock: Record<number, number | null>; account?: number | null }>('checkout', { ...proof, uuid: cartID, items: JSON.stringify(items) })
       state.receipt = data.receipt
       Object.assign(state.stock, data.stock)
       if (state.customer && data.receipt.tabTotal !== null) {
         state.customer.tabTotal = data.receipt.tabTotal
+      }
+      if (state.customer && data.account !== undefined) {
+        state.customer.account = data.account
       }
       clearCart(state.cart)
       cartID = uuid()

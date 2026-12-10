@@ -321,7 +321,8 @@ export function createKiosk(config: KioskConfig, makeReactive: <T extends object
     },
     /** starts listening to the badge reader; returns the stop function */
     start(): () => void {
-      const stop = listenForBadges(scanned, { inFields: false })
+      // nobody types on a kiosk, so a scan may be much slower than at the register (Bluetooth readers on tablets)
+      const stop = listenForBadges(scanned, { inFields: false, maxGap: 250 })
       const uncover = config.fullscreen ? coverScreen() : () => undefined
       const activity = () => touch()
       document.addEventListener('pointerdown', activity, true)
